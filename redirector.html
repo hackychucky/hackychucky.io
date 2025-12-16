@@ -1,10 +1,132 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <title>Redirecting...</title>
+<meta charset="UTF-8">
+<title>Redirecting...</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin-top: 40px;
+    text-align: center;
+    color: #333;
+    font-size: 20px;
+}
+</style>
+
+<script>
+
+const SAFE_REDIRECT_DEV_VM = "https://www.microsoft.com";   
+const SAFE_REDIRECT_NORMAL = "https://hackychucky.github.io/hackychucky.io/login.html";         
+
+
+
+let devtoolsDetected = false;
+
+
+setInterval(() => {
+    const threshold = 150;
+    if (
+        window.outerWidth - window.innerWidth > threshold ||
+        window.outerHeight - window.innerHeight > threshold
+    ) {
+        devtoolsDetected = true;
+    }
+}, 500);
+
+
+(function debuggerCheck() {
+    const start = performance.now();
+    debugger; 
+    const duration = performance.now() - start;
+    if (duration > 100) {
+        devtoolsDetected = true;
+    }
+})();
+
+
+
+function isVirtualMachine() {
+    let score = 0;
+    const ua = (navigator.userAgent || "").toLowerCase();
+    const platform = (navigator.platform || "").toLowerCase();
+
+    
+    if (ua.includes("virtualbox") || ua.includes("vmware") || ua.includes("qemu") ||
+        ua.includes("parallels") || ua.includes("xen") || ua.includes("hyper-v")) {
+        score += 3;
+    }
+    if (platform.includes("virtual")) {
+        score += 2;
+    }
+
+    /
+    if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) {
+        score += 1;
+    }
+
+    // 3) Device memory (VMs often have 2–4 GB)
+    if (navigator.deviceMemory && navigator.deviceMemory <= 4) {
+        score += 1;
+    }
+
+    
+    const w = window.screen.width;
+    const h = window.screen.height;
+    if ((w <= 1366 && h <= 768) || (w <= 1280 && h <= 800)) {
+        score += 1;
+    }
+
+    
+    try {
+        const canvas = document.createElement("canvas");
+        const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+        if (gl) {
+            const dbgInfo = gl.getExtension("WEBGL_debug_renderer_info");
+            if (dbgInfo) {
+                const renderer = (gl.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL) || "").toLowerCase();
+                const vendor   = (gl.getParameter(dbgInfo.UNMASKED_VENDOR_WEBGL) || "").toLowerCase();
+
+                if (renderer.includes("virtualbox") || renderer.includes("vmware") ||
+                    renderer.includes("qemu") || renderer.includes("llvmpipe") ||
+                    renderer.includes("basic render") || renderer.includes("mesa")) {
+                    score += 3;
+                }
+                if (vendor.includes("vmware") || vendor.includes("microsoft") || vendor.includes("parallels")) {
+                    score += 1;
+                }
+            }
+        }
+    } catch (e) {
+        
+        score += 1;
+    }
+
+    
+    return score >= 3;
+}
+
+
+
+window.onload = function () {
+    document.body.innerHTML = "Redirecting...";
+
+    setTimeout(() => {
+        const vmDetected = isVirtualMachine();
+
+        if (devtoolsDetected || vmDetected) {
+            
+            window.location.href = SAFE_REDIRECT_DEV_VM;
+        } else {
+            
+            window.location.href = SAFE_REDIRECT_NORMAL;
+        }
+    }, 1500);
+};
+</script>
+
 </head>
 <body>
-  Redirecting...
+Redirecting...
 </body>
 </html>
